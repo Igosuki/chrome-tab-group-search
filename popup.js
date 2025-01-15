@@ -1,4 +1,8 @@
+let isDebugMode = false;
+
 function debugLog(message, data = null) {
+  if (!isDebugMode) return;
+  
   const timestamp = new Date().toISOString();
   if (data) {
     console.log(`[TabGroupSearch ${timestamp}]`, message, data);
@@ -10,6 +14,32 @@ function debugLog(message, data = null) {
 let currentResults = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Add this near the top of the function
+  const debugToggle = document.createElement('input');
+  debugToggle.type = 'checkbox';
+  debugToggle.id = 'debugMode';
+  const debugLabel = document.createElement('label');
+  debugLabel.htmlFor = 'debugMode';
+  debugLabel.textContent = 'Debug Mode';
+  
+  // Get the current debug mode state
+  chrome.storage.sync.get(['debugMode'], (result) => {
+    isDebugMode = result.debugMode || false;
+    debugToggle.checked = isDebugMode;
+    debugLog('Debug mode:', isDebugMode);
+  });
+  
+  // Add listener for debug mode changes
+  debugToggle.addEventListener('change', () => {
+    isDebugMode = debugToggle.checked;
+    chrome.storage.sync.set({ debugMode: isDebugMode });
+    debugLog('Debug mode changed:', isDebugMode);
+  });
+  
+  // Add to DOM - adjust this based on where you want it to appear
+  document.body.appendChild(debugLabel);
+  document.body.appendChild(debugToggle);
+  
   debugLog('Popup initialized');
   const searchInput = document.getElementById('searchInput');
   const hideNonMatches = document.getElementById('hideNonMatches');
@@ -118,6 +148,19 @@ function createGroupElement(groupData, hideNonMatches) {
   header.style.color = 'white';
   header.textContent = group.title || 'Unnamed Group';
   
+  // Add click handler for the group header
+  header.addEventListener('click', () => {
+    debugLog('Group header clicked:', group.title);
+    // If there are tabs in the group, activate the first one
+    if (tabs.length > 0) {
+      chrome.tabs.update(tabs[0].id, { active: true });
+      // Highlight the group
+      chrome.tabGroups.update(group.id, { collapsed: false });
+      window.close();
+    }
+  });
+  header.style.cursor = 'pointer'; // Add pointer cursor to indicate clickability
+  
   const tabList = document.createElement('ul');
   tabList.className = 'tab-list';
   
@@ -126,8 +169,12 @@ function createGroupElement(groupData, hideNonMatches) {
       const tabItem = document.createElement('li');
       tabItem.className = `tab-item ${tab.matches ? '' : 'non-matching'}`;
       tabItem.textContent = tab.title;
+      tabItem.style.cursor = 'pointer'; // Add pointer cursor to indicate clickability
       tabItem.addEventListener('click', () => {
+        debugLog('Tab clicked:', tab.title);
         chrome.tabs.update(tab.id, { active: true });
+        // Highlight the group and uncolapse it
+        chrome.tabGroups.update(group.id, { collapsed: false });
         window.close();
       });
       tabList.appendChild(tabItem);

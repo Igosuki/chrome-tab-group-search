@@ -5,7 +5,8 @@
   "description": "Powerful search capabilities for Chrome tab groups - search across tabs and groups by title, URL, or group name",
   "permissions": [
     "tabs",
-    "tabGroups"
+    "tabGroups",
+    "storage"
   ],
   "action": {
     "default_popup": "popup.html",
