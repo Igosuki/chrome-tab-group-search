@@ -63,5 +63,8 @@ async function searchTabsAndGroups(query) {
     }
   });
   console.log(results);
-  return results;
+  return {
+    ungroupedTabs: results.ungroupedTabs,
+    groupedResults: Array.from(results.groupedResults.entries())
+  };
 } 
