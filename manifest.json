@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Chrome Tab Group Search",
+  "version": "1.0.0",
+  "description": "Powerful search capabilities for Chrome tab groups - search across tabs and groups by title, URL, or group name",
+  "permissions": [
+    "tabs",
+    "tabGroups"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+F",
+        "mac": "Command+Shift+F"
+      },
+      "description": "Open tab group search"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+} 
