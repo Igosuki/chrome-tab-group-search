@@ -39,6 +39,7 @@ async function searchTabsAndGroups(query) {
   allTabs.forEach(tab => {
     const tabData = {
       id: tab.id,
+      windowId: tab.windowId,
       title: tab.title,
       url: tab.url,
       matches: matches(tab.title) || matches(tab.url)

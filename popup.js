@@ -130,6 +130,37 @@ function updateDisplay(results) {
   }
 }
 
+// Bring the tab's window to the front, expand its group and activate the tab
+async function activateTab(tab, groupId = null) {
+  debugLog('Activating tab:', { tabId: tab.id, windowId: tab.windowId, groupId });
+  try {
+    // Expand the group first so the tab becomes visible once activated
+    if (groupId != null) {
+      try {
+        await chrome.tabGroups.update(groupId, { collapsed: false });
+      } catch (error) {
+        debugLog('Failed to expand group:', error);
+      }
+    }
+
+    // Activate the target tab within its window while the popup is still open
+    await chrome.tabs.update(tab.id, { active: true });
+
+    // Restore the window if minimized and bring it to the front
+    const win = await chrome.windows.get(tab.windowId);
+    const updateProps = { focused: true };
+    if (win.state === 'minimized') {
+      updateProps.state = 'normal';
+    }
+    await chrome.windows.update(tab.windowId, updateProps);
+  } catch (error) {
+    debugLog('Failed to activate tab:', error);
+  } finally {
+    // Focusing another window already dismisses the popup; close it if still open
+    window.close();
+  }
+}
+
 function createGroupElement(groupData, hideNonMatches) {
   const { group, tabs } = groupData;
   debugLog('Creating group element:', { group, tabCount: tabs.length });
@@ -151,12 +182,10 @@ function createGroupElement(groupData, hideNonMatches) {
   // Add click handler for the group header
   header.addEventListener('click', () => {
     debugLog('Group header clicked:', group.title);
-    // If there are tabs in the group, activate the first one
-    if (tabs.length > 0) {
-      chrome.tabs.update(tabs[0].id, { active: true });
-      // Highlight the group
-      chrome.tabGroups.update(group.id, { collapsed: false });
-      window.close();
+    // Activate the first matching tab, falling back to the first tab in the group
+    const targetTab = tabs.find(t => t.matches) || tabs[0];
+    if (targetTab) {
+      activateTab(targetTab, group.id);
     }
   });
   header.style.cursor = 'pointer'; // Add pointer cursor to indicate clickability
@@ -172,15 +201,12 @@ function createGroupElement(groupData, hideNonMatches) {
       tabItem.style.cursor = 'pointer'; // Add pointer cursor to indicate clickability
       tabItem.addEventListener('click', () => {
         debugLog('Tab clicked:', tab.title);
-        chrome.tabs.update(tab.id, { active: true });
-        // Highlight the group and uncolapse it
-        chrome.tabGroups.update(group.id, { collapsed: false });
-        window.close();
+        activateTab(tab, group.id);
       });
       tabList.appendChild(tabItem);
     }
   });
-  
+
   groupElement.appendChild(header);
   groupElement.appendChild(tabList);
   return groupElement;
@@ -212,8 +238,8 @@ function createUngroupedElement(tabs, hideNonMatches) {
       tabItem.className = `tab-item ${tab.matches ? '' : 'non-matching'}`;
       tabItem.textContent = tab.title;
       tabItem.addEventListener('click', () => {
-        chrome.tabs.update(tab.id, { active: true });
-        window.close();
+        debugLog('Tab clicked:', tab.title);
+        activateTab(tab);
       });
       tabList.appendChild(tabItem);
     }
